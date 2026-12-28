@@ -1,0 +1,2 @@
+'use server';import {redirect} from 'next/navigation';import {createClient} from '@/lib/supabase/server';
+export async function updatePassword(formData:FormData){const password=String(formData.get('password')??'');if(password.length<12)redirect('/reset-password?error=Use%20at%20least%2012%20characters.');const supabase=await createClient();const {error}=await supabase.auth.updateUser({password});if(error)redirect('/reset-password?error=Could%20not%20update%20password.');redirect('/app')}
