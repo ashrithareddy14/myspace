@@ -11,13 +11,17 @@ export async function updateSession(request:NextRequest){
     response=NextResponse.next({request});
     values.forEach(({name,value,options})=>response.cookies.set(name,value,options));
   };
+  // Redirects must carry over any cookies Supabase refreshed or cleared.
+  const toLogin=(message?:string)=>{const target=request.nextUrl.clone();target.pathname='/login';target.search=message?`?error=${encodeURIComponent(message)}`:'';const redirect=NextResponse.redirect(target);response.cookies.getAll().forEach(cookie=>redirect.cookies.set(cookie));return redirect;};
   const supabase=createServerClient(url,key,{cookies:{getAll:()=>request.cookies.getAll(),setAll}});
-  const {data:{user}}=await supabase.auth.getUser();
+  const {data:claimsData,error:claimsError}=await supabase.auth.getClaims();
+  const claims=claimsData?.claims;
   const protectedRoute=request.nextUrl.pathname.startsWith('/app');
-  if(protectedRoute&&!user){const target=request.nextUrl.clone();target.pathname='/login';return NextResponse.redirect(target);}
-  if(user){
+  if(protectedRoute&&(claimsError||!claims?.sub))return toLogin();
+  if(protectedRoute&&claims?.sub){
     const {data:allowed,error}=await supabase.rpc('is_authorized_myspace_user');
-    if(error||!allowed){await supabase.auth.signOut();const target=request.nextUrl.clone();target.pathname='/login';target.search='?error=This%20account%20is%20not%20authorized.';return NextResponse.redirect(target);}
+    if(error)return toLogin('Could not verify access. Please try again.');
+    if(!allowed){await supabase.auth.signOut();return toLogin('This account is not authorized.');}
   }
   return response;
 }
