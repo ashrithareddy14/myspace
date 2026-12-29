@@ -1,16 +1,20 @@
 # MySpace private app foundation
 
-This starter contains the security and cloud persistence base for the single-user MySpace app. It uses Next.js with Supabase Auth, PostgreSQL and a private Storage bucket. The UI currently provides the private sign-in flow, account recovery, MFA enrollment, a small protected dashboard, and JSON export. The life-OS sections still need their CRUD interfaces and record-specific schemas.
+This starter contains the security and cloud persistence base for the single-user MySpace app. It uses Next.js with Supabase Auth, PostgreSQL and a private Storage bucket. It provides email/password sign-in, account recovery, a top navigation bar, a protected dashboard, JSON export, and basic searchable item CRUD for the data sections. Richer section-specific forms and schemas are still future work.
 
 ## Supabase setup
 
 1. Create a new Supabase project. Keep it private and use a strong database password.
 2. In **Authentication → Providers → Email**, disable **Allow new users to sign up**. The app has no registration route.
-3. Run `src/db/001_private_single_user.sql` in SQL Editor. It allowlists `ashrithareddy1404@gmail.com`; an auth trigger rejects every other email, and RLS checks the JWT email and row owner on database operations.
-4. Create/invite your email from Supabase Auth after the allowlist migration is installed. Confirm the address and set a unique password.
-5. In Auth → Multi-factor Authentication, allow TOTP and set the minimum assurance level to AAL2. Visit `/mfa` after signing in to enroll an authenticator. The RLS policies also require AAL2. Keep recovery codes in your password manager.
+3. For a new database only, run `src/db/001_private_single_user.sql` once. It allowlists `ashrithareddy1404@gmail.com`; an auth trigger rejects every other email, and RLS checks the JWT email and row owner on database operations. If your existing project already ran migration `001`, do not run it again.
+4. In Auth → Providers → Email, keep public sign-up disabled. Use the already created authorized account; this app signs in with email and password and does not require MFA.
+5. For an existing project that ran migration `001`, run `src/db/002_password_only_access.sql` once in SQL Editor. It replaces only the eight MySpace data policies to remove their AAL2 clauses and confirms the existing bucket stays private. It does not modify users, the allowlist, or account credentials. See the procedure below.
 6. In Auth URL configuration, set the production Site URL and add the exact local and production callback URLs ending in `/auth/callback`.
 7. Add `.env.local` with the project URL and the publishable/anon key from Supabase. These are public client configuration values; never use a `service_role` key in this app.
+
+### Apply the password-only policy update
+
+In your Supabase project, open **SQL Editor → New query**, paste the complete contents of `src/db/002_password_only_access.sql`, and select **Run**. This is the follow-up migration for a database where `001_private_single_user.sql` has already succeeded. Do not rerun migration `001`, and do not delete or recreate your Auth user. The transaction replaces the four `app_records` policies and four `storage.objects` policies, retaining the authorized-email function and owner/folder checks while removing only the AAL2 checks. It then verifies that the existing `myspace-private` bucket is present and sets it to private. If the bucket is missing, the transaction raises an error and rolls back.
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
@@ -22,7 +26,7 @@ Install dependencies with `npm install`, then use `npm run dev`. Add the same th
 
 ## Private data and export
 
-The migration creates `public.app_records`, with RLS enabled and forced, owner-only CRUD policies, and allowlist checks. New domain data can use this table with a meaningful `record_type`; do not create tables without RLS policies. The `myspace-private` Storage bucket is non-public and only permits the authorized user to access objects under `{auth.uid()}/...`. Never create public signed links for personal files.
+The migration creates `public.app_records`, with RLS enabled and forced, owner-only CRUD policies, and allowlist checks. The top navigation opens every section; Prep, Companies, Certifications, To-do, Goals, Vision Board, Calendar, Reminders, and Notes currently support basic item CRUD against this table. To-do items require a date and can be filtered or viewed grouped by date. The Password Vault section does not store credentials. Do not create tables without RLS policies. The `myspace-private` Storage bucket is non-public and only permits the authorized user to access objects under `{auth.uid()}/...`. Never create public signed links for personal files.
 
 While signed in, download a JSON copy at `/api/export`. This exports app records. Storage files need a separate download/archive path before they are included in an export.
 
