@@ -16,7 +16,7 @@ export async function updateSession(request:NextRequest){
   const supabase=createServerClient(url,key,{cookies:{getAll:()=>request.cookies.getAll(),setAll}});
   const {data:claimsData,error:claimsError}=await supabase.auth.getClaims();
   const claims=claimsData?.claims;
-  const protectedRoute=request.nextUrl.pathname.startsWith('/app');
+  const protectedRoute=/^\/app(\/|$)/.test(request.nextUrl.pathname);
   if(protectedRoute&&(claimsError||!claims?.sub))return toLogin();
   if(protectedRoute&&claims?.sub){
     const {data:allowed,error}=await supabase.rpc('is_authorized_myspace_user');
