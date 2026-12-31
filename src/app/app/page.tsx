@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import {Award,Bell,BookOpen,BriefcaseBusiness,CalendarDays,CheckSquare,Image,NotebookPen,Target} from 'lucide-react';
+import {Award,Bell,BookOpen,BriefcaseBusiness,CalendarDays,CheckSquare,Image,NotebookPen,Repeat,Target} from 'lucide-react';
 
 const tiles=[
   {href:'/app/todo',title:'To-do',Icon:CheckSquare,background:'var(--lavender)',color:'#5b4ee5'},
+  {href:'/app/habits',title:'Habits',Icon:Repeat,background:'var(--mint)',color:'#13875a'},
   {href:'/app/prep',title:'Prep',Icon:BookOpen,background:'var(--blue)',color:'#1d6fd1'},
   {href:'/app/companies',title:'Companies',Icon:BriefcaseBusiness,background:'var(--mint)',color:'#13875a'},
   {href:'/app/certifications',title:'Certifications',Icon:Award,background:'var(--cream)',color:'#b7791f'},

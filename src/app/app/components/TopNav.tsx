@@ -2,7 +2,7 @@
 
 import Link,{useLinkStatus} from 'next/link';
 import {usePathname} from 'next/navigation';
-import {Home,BookOpen,BriefcaseBusiness,Award,CheckSquare,Target,Image,CalendarDays,Bell,NotebookPen,Shield} from 'lucide-react';
+import {Home,BookOpen,BriefcaseBusiness,Award,CheckSquare,Target,Image,CalendarDays,Bell,NotebookPen,Shield,Repeat} from 'lucide-react';
 
 const links=[
   {label:'Dashboard',href:'/app',icon:Home},
@@ -10,6 +10,7 @@ const links=[
   {label:'Companies',href:'/app/companies',icon:BriefcaseBusiness},
   {label:'Certifications',href:'/app/certifications',icon:Award},
   {label:'To-do',href:'/app/todo',icon:CheckSquare},
+  {label:'Habits',href:'/app/habits',icon:Repeat},
   {label:'Goals',href:'/app/goals',icon:Target},
   {label:'Vision Board',href:'/app/vision-board',icon:Image},
   {label:'Calendar',href:'/app/calendar',icon:CalendarDays},
