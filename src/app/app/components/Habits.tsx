@@ -1,7 +1,7 @@
 'use client';
 
 import {useState,type FormEvent} from 'react';
-import {Check,Flame,Pencil,Trash2} from 'lucide-react';
+import {Check,ChevronLeft,ChevronRight,Flame,Pencil,Trash2} from 'lucide-react';
 import Sheet from './Sheet';
 import useRecords from './useRecords';
 import {isoDate} from './TodoQuickAdd';
@@ -10,7 +10,6 @@ import type {AppRecord} from './SectionManager';
 export type Schedule={type:'daily'|'alternate'|'weekdays'|'interval';days?:number[];every?:number;start:string};
 
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const weeksShown=18;
 const dayNumber=(date:string)=>Math.round(Date.parse(date)/86400000);
 const fromNumber=(value:number)=>new Date(value*86400000).toISOString().slice(0,10);
 const weekdayOf=(date:string)=>new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -68,6 +67,33 @@ function ScheduleFields({initial}:{initial?:Schedule}){
   </>;
 }
 
+function MonthGrid({schedule,done,onToggle}:{schedule:Schedule;done:Set<string>;onToggle:(date:string)=>void}){
+  const today=isoDate();
+  const [month,setMonth]=useState(today.slice(0,7));
+  const [year,number]=month.split('-').map(Number);
+  const first=`${month}-01`;
+  const length=new Date(Date.UTC(year,number,0)).getUTCDate();
+  const days=Array.from({length},(_,index)=>fromNumber(dayNumber(first)+index));
+  const title=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${first}T00:00:00Z`));
+  const shift=(by:number)=>setMonth(new Date(Date.UTC(year,number-1+by,1)).toISOString().slice(0,7));
+  return <div className="habit-month">
+    <div className="month-nav">
+      <button type="button" className="icon-button" aria-label="Previous month" disabled={month<=schedule.start.slice(0,7)} onClick={()=>shift(-1)}><ChevronLeft size={16}/></button>
+      <strong>{title}</strong>
+      <button type="button" className="icon-button" aria-label="Next month" disabled={month>=today.slice(0,7)} onClick={()=>shift(1)}><ChevronRight size={16}/></button>
+    </div>
+    <div className="heat">
+      {weekdays.map(name=><span key={name} className="weekday">{name}</span>)}
+      {Array.from({length:weekdayOf(first)},(_,index)=><span key={`blank${index}`}/>)}
+      {days.map(date=>{
+        const state=done.has(date)?'done':date<schedule.start||!isDue(schedule,date)?'rest':date>today?'future':date===today?'due':'missed';
+        const text=`${label(date)}: ${state==='done'?'done':state==='missed'?'missed':state==='due'?'due today':state==='future'?'upcoming':'not scheduled'}`;
+        return <button type="button" key={date} className={`${state}${date===today?' now':''}`} title={text} aria-label={text} disabled={date>today||date<schedule.start} onClick={()=>onToggle(date)}>{Number(date.slice(8))}</button>;
+      })}
+    </div>
+  </div>;
+}
+
 export default function Habits({initialRecords,loadError}:{initialRecords:AppRecord[];loadError:string}){
   const {records,error,setError,add,update,remove}=useRecords('habits',initialRecords,loadError);
   const [editing,setEditing]=useState<AppRecord|null>(null);
@@ -100,10 +126,6 @@ export default function Habits({initialRecords,loadError}:{initialRecords:AppRec
     setEditing(null);
   }
 
-  // Columns are whole weeks, Sunday to Saturday, ending with the current week.
-  const firstCell=dayNumber(today)-weekdayOf(today)-(weeksShown-1)*7;
-  const cells=Array.from({length:weeksShown*7},(_,index)=>fromNumber(firstCell+index));
-
   return <>
     <header className="section-heading"><h1 className="page-title">Habits</h1>{dueToday.length>0&&<span className="today-score">Today: {doneToday} of {dueToday.length} done</span>}</header>
     {error&&<p className="error section-error">{error}</p>}
@@ -117,18 +139,18 @@ export default function Habits({initialRecords,loadError}:{initialRecords:AppRec
       const schedule=scheduleOf(record),done=new Set(record.payload.history??[]),{streak,best,rate}=statsFor(schedule,done);
       const due=isDue(schedule,today),ticked=done.has(today);
       return <article className="card habit" key={record.id}>
+        <div className="habit-info">
         <header>
           <div><h2>{record.payload.title}</h2><p className="muted">{describe(schedule)}</p></div>
           <div className="record-actions"><button className="icon-button" aria-label={`Edit ${record.payload.title}`} onClick={()=>setEditing(record)}><Pencil size={15}/></button><button className="icon-button delete-button" aria-label={`Delete ${record.payload.title}`} onClick={()=>remove(record)}><Trash2 size={15}/></button></div>
         </header>
         <button type="button" className={`tick${ticked?' ticked':''}`} aria-pressed={ticked} disabled={schedule.start>today} onClick={()=>toggle(record,today)}><Check size={17}/> {ticked?'Done today':schedule.start>today?`Starts ${label(schedule.start)}`:due?'Mark today done':'Rest day · tick anyway'}</button>
         <div className="habit-stats"><span><Flame size={15}/><strong>{streak}</strong> streak</span><span><strong>{best}</strong> best</span><span><strong>{rate}%</strong> last 30 days</span></div>
-        <div className="heat">{cells.map(date=>{
-          const state=done.has(date)?'done':date>today?'future':!isDue(schedule,date)?'rest':date===today?'due':'missed';
-          const text=`${label(date)}: ${state==='done'?'done':state==='missed'?'missed':state==='due'?'due today':state==='future'?'upcoming':'not scheduled'}`;
-          return <button type="button" key={date} className={`${state}${date===today?' now':''}`} title={text} aria-label={text} disabled={date>today||date<schedule.start} onClick={()=>toggle(record,date)}/>;
-        })}</div>
-        <div className="legend"><span><i className="done"/>Done</span><span><i className="missed"/>Missed</span><span><i className="rest"/>Not scheduled</span></div>
+        </div>
+        <div className="habit-side">
+        <MonthGrid schedule={schedule} done={done} onToggle={date=>toggle(record,date)}/>
+        <div className="legend"><span><i className="done"/>Done</span><span><i className="missed"/>Missed</span><span><i className="rest"/>Off day</span></div>
+        </div>
       </article>;
     })}</div>
     {editing&&<Sheet title="Edit habit" onClose={()=>setEditing(null)}><form className="sheet-form" onSubmit={save}>

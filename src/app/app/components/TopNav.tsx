@@ -2,6 +2,7 @@
 
 import Link,{useLinkStatus} from 'next/link';
 import {usePathname} from 'next/navigation';
+import {useEffect,useRef} from 'react';
 import {Home,BookOpen,BriefcaseBusiness,Award,CheckSquare,Target,Image,CalendarDays,Bell,NotebookPen,Shield,Repeat} from 'lucide-react';
 
 const links=[
@@ -27,8 +28,15 @@ function NavLabel({label,Icon}:{label:string;Icon:typeof Home}){
 
 export default function TopNav(){
   const pathname=usePathname();
+  const nav=useRef<HTMLElement>(null);
 
-  return <nav className="top-nav" aria-label="Main navigation">{links.map(({label,href,icon:Icon})=>{
+  // On narrow screens the menu scrolls sideways, so bring the current page into view.
+  useEffect(()=>{
+    const bar=nav.current,current=bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if(bar&&current)bar.scrollLeft+=current.getBoundingClientRect().left-bar.getBoundingClientRect().left-(bar.clientWidth-current.offsetWidth)/2;
+  },[pathname]);
+
+  return <nav ref={nav} className="top-nav" aria-label="Main navigation">{links.map(({label,href,icon:Icon})=>{
     const active=href==='/app'?pathname==='/app':pathname.startsWith(href);
     return <Link key={href} href={href} className={`top-nav-link${active?' active':''}`} aria-current={active?'page':undefined}><NavLabel label={label} Icon={Icon}/></Link>;
   })}</nav>;
